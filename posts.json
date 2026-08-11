@@ -2,28 +2,46 @@
   {
     "slug": "welcome-to-field-notes",
     "title": "Welcome to Field Notes",
-    "dek": "Why this blog exists, and what you can expect to find here — research write-ups, build logs, and honest notes from the lab.",
+    "dek": "Why this blog exists, and what you can expect to find here.",
     "date": "2026-08-11",
-    "tags": ["meta", "writing"],
+    "tags": ["meta"],
     "cover": "",
-    "content": "This is the first entry. Field Notes is where I'm going to write about the things I actually work on — machine learning research, papers I'm reading, tools I'm building, and the group I'm putting together.\n\n## Why a blog, why now\n\nMost research writing happens in two places: dense papers that take forever to parse, and scattered X threads that vanish in a day. I wanted a third place — something between the two. Long enough to actually explain reasoning, short enough that you'd read the whole thing.\n\n## What to expect\n\n- Write-ups on benchmarks, datasets, and models as we build them\n- Mechanistic interpretability notes, including the dead ends\n- Updates on fellowships, grants, and collaborations\n- Occasional build logs for the tools behind the research\n\n> The goal isn't to chase a publication count. It's to leave something the community can actually use.\n\nIf you want to follow along, the RSS-style archive on the homepage is the best place to start. More soon."
+    "content": "This is the first entry. Field Notes is a place to write about tech properly \u2014 the tools, systems, and ideas worth understanding beyond a headline or a two-line take.\n\n## Why a blog, why now\n\nMost tech writing happens in two places: dense docs that take forever to parse, and scattered threads that vanish in a day. This is meant to sit between the two \u2014 long enough to actually explain the reasoning, short enough that you'd read the whole thing.\n\n## What to expect\n\n- Deep dives on tools and technologies as they're actually used, not just announced\n- Practical write-ups on things like APIs, databases, and infrastructure\n- Notes on what's overhyped and what's genuinely useful\n- Occasional build logs for side projects\n\n> The goal isn't to chase pageviews. It's to leave something useful behind.\n\nMore soon."
+  },
+  {
+    "slug": "understanding-vector-databases",
+    "title": "Vector Databases, Explained Without the Hype",
+    "dek": "What they actually do, when you need one, and when a normal database is still the right call.",
+    "date": "2026-08-06",
+    "tags": ["databases", "ai"],
+    "cover": "",
+    "content": "Every AI product seems to reach for a vector database now. Here's what's actually going on under the hood, and when it's warranted.\n\n## What they actually store\n\nA vector database stores embeddings \u2014 long lists of numbers that represent the *meaning* of a piece of text, image, or audio \u2014 and lets you search by similarity instead of exact match. That's the whole trick: nearest-neighbor search over high-dimensional vectors.\n\n## When you actually need one\n\n- Semantic search over large unstructured text (docs, support tickets, transcripts)\n- Retrieval-augmented generation (RAG) pipelines feeding an LLM relevant context\n- Recommendation systems based on similarity rather than exact tags\n\n## When you don't\n\nIf your dataset is a few thousand rows, a normal Postgres table with a full-text index will outperform the complexity of standing up a dedicated vector store. Don't reach for infrastructure before the problem demands it.\n\n```python\n# a minimal similarity search, no dedicated vector DB needed\nimport numpy as np\n\ndef cosine_sim(a, b):\n    return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b))\n\nscores = [cosine_sim(query_vec, v) for v in stored_vectors]\ntop_k = np.argsort(scores)[-5:]\n```\n\nFor most side projects and even a lot of production systems, this is genuinely enough before you need a dedicated vector store at scale."
   },
   {
     "slug": "reading-a-benchmark-before-you-trust-it",
     "title": "How to Read a Benchmark Before You Trust It",
     "dek": "A short checklist for deciding whether a leaderboard number actually means what it claims to mean.",
-    "date": "2026-08-05",
-    "tags": ["benchmarks", "research"],
+    "date": "2026-08-01",
+    "tags": ["ai", "benchmarks"],
     "cover": "",
-    "content": "Every few weeks a new benchmark tops a leaderboard and half the field treats it as settled. It rarely is. Here's the checklist I run before citing a number.\n\n## 1. Who built the eval, and why\n\nBenchmarks encode incentives. A benchmark released alongside a model launch deserves more scrutiny than one released independently a year earlier.\n\n## 2. Contamination\n\nCheck whether the eval set (or anything close to it) could plausibly be in the training data. If nobody has published a contamination analysis, treat the score as an upper bound, not a fact.\n\n## 3. What failure looks like\n\nRead a handful of failure cases directly, not just the aggregate score. A benchmark that's 90% saturated can still be trivially gamed on the remaining 10%.\n\n```python\n# quick and dirty: sample 20 failures and read them by hand\nfailures = [ex for ex in results if not ex['correct']]\nfor ex in random.sample(failures, 20):\n    print(ex['prompt'], '->', ex['prediction'])\n```\n\n## 4. Does the metric match the claim\n\nAccuracy on a narrow task is not the same as the broad capability headlines imply. Match the metric to the claim before repeating it.\n\nNone of this means benchmarks are useless — it means they're a starting point for questions, not an ending point for them."
+    "content": "Every few weeks a new benchmark tops a leaderboard and half the internet treats it as settled. It rarely is. Here's the checklist worth running before citing a number.\n\n## 1. Who built the eval, and why\n\nBenchmarks encode incentives. One released alongside a product launch deserves more scrutiny than one released independently a year earlier.\n\n## 2. Contamination\n\nCheck whether the eval set could plausibly be in the training data. If nobody has published a contamination analysis, treat the score as an upper bound, not a fact.\n\n## 3. What failure looks like\n\nRead a handful of failure cases directly, not just the aggregate score. A benchmark that's 90% saturated can still be trivially gamed on the remaining 10%.\n\n## 4. Does the metric match the claim\n\nAccuracy on a narrow task is not the same as the broad capability headlines imply. Match the metric to the claim before repeating it.\n\nNone of this means benchmarks are useless \u2014 it means they're a starting point for questions, not an ending point for them."
   },
   {
-    "slug": "notes-on-starting-a-research-group",
-    "title": "Notes on Starting a Small Research Group",
-    "dek": "Thirty people, twenty-five papers a year, and a hard rule against chart-chasing. Here's the structure so far.",
-    "date": "2026-07-22",
-    "tags": ["meta", "collabs"],
+    "slug": "why-rust-keeps-showing-up-in-new-tools",
+    "title": "Why Rust Keeps Showing Up in New Infrastructure Tools",
+    "dek": "It's not just hype \u2014 a look at the specific tradeoffs that make it a good fit for systems software right now.",
+    "date": "2026-07-24",
+    "tags": ["rust", "systems"],
     "cover": "",
-    "content": "We're capping the group at around thirty active people. Not because bigger is bad, but because past that point coordination overhead eats more time than it saves for a volunteer group.\n\n## The rules we're actually enforcing\n\n1. Inactive members rotate out — this keeps the group honest about who's actually contributing.\n2. Every project needs a real downstream user in mind: a benchmark someone will use, a dataset someone will train on, a finding someone will build on.\n3. Networking is a job, not a side effect. We push teammates to present, write, and talk to people outside the group on purpose.\n\n## What we're going after\n\nBenchmarks and datasets, model work, mechanistic interpretability, and the fellowships and grants that make the rest possible. More detailed write-ups on each track are coming as they mature.\n\nIf any of this sounds like your kind of work, reach out — details are on the About page."
+    "content": "Ripgrep, Deno, large chunks of the modern JS toolchain, parts of Linux \u2014 Rust keeps turning up in places that used to default to C or C++. Worth asking why.\n\n## The pitch, briefly\n\nRust's borrow checker enforces memory safety at compile time, without a garbage collector. That means you get C-level performance without the classic footguns: use-after-free, data races, null pointer dereferences.\n\n## Where it actually wins\n\n- CLI tools that need to be fast and distributed as a single binary\n- Systems-level infrastructure where a GC pause is unacceptable\n- Anywhere concurrency bugs would be expensive to debug in production\n\n## Where it's still a tough sell\n\nCompile times and the learning curve are real costs. For a CRUD backend or a quick script, reaching for Rust is often solving a problem you don't have yet. It shines specifically where correctness and performance both matter and you can afford the upfront cost.\n\nThe pattern to notice isn't \"Rust is trendy\" \u2014 it's that a specific category of software has genuinely painful failure modes in C/C++ that Rust removes by construction."
+  },
+  {
+    "slug": "a-practical-guide-to-llm-context-windows",
+    "title": "A Practical Guide to LLM Context Windows",
+    "dek": "What a bigger context window actually buys you, and where it quietly stops helping.",
+    "date": "2026-07-15",
+    "tags": ["ai"],
+    "cover": "",
+    "content": "Context window sizes keep climbing in marketing copy \u2014 128k, 200k, 1M tokens. Here's what that number does and doesn't tell you.\n\n## What it actually is\n\nThe context window is the maximum amount of text a model can consider at once \u2014 your prompt, any documents, and its own response, combined.\n\n## What a bigger window buys you\n\n- Feeding in entire documents or codebases instead of chunking them\n- Longer conversations without losing earlier context\n- Fewer retrieval steps needed for some tasks\n\n## Where it quietly stops helping\n\nModels don't attend to all parts of a huge context equally well \u2014 performance often degrades on information buried in the middle of a very long input. A bigger window is not a substitute for good retrieval and summarization.\n\nTreat context length as a capacity limit, not a quality guarantee."
   }
 ]
