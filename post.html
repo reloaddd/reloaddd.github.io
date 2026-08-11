@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Field Notes</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/core.min.js"></script>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark">FN</span>
+    <div>
+      <div class="name">Field Notes</div>
+      <div class="tag">a research log</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="index.html">Archive</a>
+    <a href="write.html">Write</a>
+    <a href="mailto:sonavane.arnav2@gmail.com">Contact</a>
+    <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">☾</button>
+  </nav>
+</header>
+
+<main class="post-wrap" id="post-wrap">
+  <a href="index.html" class="back-link">← Back to archive</a>
+  <div class="empty mono">Loading entry…</div>
+</main>
+
+<footer>
+  <span>© 2026 Field Notes. Built with plain HTML.</span>
+  <div class="socials mono">
+    <a href="mailto:sonavane.arnav2@gmail.com">Email</a>
+    <a href="#">X</a>
+    <a href="#">LinkedIn</a>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+<script>
+  FN.initTheme();
+
+  function getSlug(){
+    const params = new URLSearchParams(window.location.search);
+    return params.get('slug');
+  }
+
+  function toast(msg){
+    let t = document.querySelector('.toast');
+    if(!t){
+      t = document.createElement('div');
+      t.className = 'toast';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  (async function init(){
+    const posts = await FN.loadPosts();
+    const slug = getSlug();
+    const post = posts.find(p => p.slug === slug);
+    const wrap = document.getElementById('post-wrap');
+
+    if(!post){
+      wrap.innerHTML = `
+        <a href="index.html" class="back-link">← Back to archive</a>
+        <div class="empty mono">Couldn't find that entry. It may have been moved or unpublished.</div>`;
+      return;
+    }
+
+    document.title = post.title + ' — Field Notes';
+    const rt = FN.readingTime(post.content);
+    const tagsHtml = (post.tags||[]).map(t => `<span class="tag-pill">${FN.escapeHtml(t)}</span>`).join('');
+
+    wrap.innerHTML = `
+      <a href="index.html" class="back-link">← Back to archive</a>
+      <div class="post-header">
+        <div class="eyebrow">Field entry · ${FN.formatDate(post.date)}</div>
+        <h1>${FN.escapeHtml(post.title)}</h1>
+        ${post.dek ? `<p class="dek">${FN.escapeHtml(post.dek)}</p>` : ''}
+        <div class="post-meta">
+          <span>${rt} min read</span>
+          ${tagsHtml}
+        </div>
+      </div>
+      <div class="post-content" id="content"></div>
+      <div class="post-footer">
+        <span class="mono" style="color:var(--ink-soft); font-size:13px;">Thanks for reading — reach out if this was useful.</span>
+        <div class="share">
+          <button id="copy-link">Copy link</button>
+          <a href="mailto:sonavane.arnav2@gmail.com?subject=Re: ${encodeURIComponent(post.title)}"><button>Email me</button></a>
+        </div>
+      </div>`;
+
+    document.getElementById('content').innerHTML = FN.renderMarkdown(post.content);
+    if(window.hljs){
+      document.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+    }
+
+    document.getElementById('copy-link').addEventListener('click', () => {
+      navigator.clipboard.writeText(window.location.href).then(() => toast('Link copied'));
+    });
+
+    // reading progress bar
+    window.addEventListener('scroll', () => {
+      const h = document.documentElement;
+      const scrolled = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
+      document.getElementById('progress').style.width = scrolled + '%';
+    });
+  })();
+</script>
+</body>
+</html>

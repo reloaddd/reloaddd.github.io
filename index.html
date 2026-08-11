@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Field Notes — a research log</title>
+<meta name="description" content="Notes on ML research, benchmarks, datasets, and mechanistic interpretability.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark">FN</span>
+    <div>
+      <div class="name">Field Notes</div>
+      <div class="tag">a research log</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="index.html">Archive</a>
+    <a href="write.html">Write</a>
+    <a href="mailto:sonavane.arnav2@gmail.com">Contact</a>
+    <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">☾</button>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="eyebrow">Entry log — updated as we go</div>
+  <h1>Notes from the lab, written before they're finished.</h1>
+  <p>Research write-ups, build logs, and honest dead ends — benchmarks, datasets, models, mech interp, and everything it takes to run a small group well.</p>
+</section>
+
+<div class="controls">
+  <div class="search">
+    <input id="search-input" type="text" placeholder="Search entries…">
+  </div>
+  <div class="tags mono" id="tag-filters"></div>
+</div>
+
+<main class="log">
+  <div class="spine"></div>
+  <div class="entries" id="entries">
+    <div class="empty">Loading entries…</div>
+  </div>
+</main>
+
+<footer>
+  <span>© 2026 Field Notes. Built with plain HTML.</span>
+  <div class="socials mono">
+    <a href="mailto:sonavane.arnav2@gmail.com">Email</a>
+    <a href="#">X</a>
+    <a href="#">LinkedIn</a>
+    <a href="#">YouTube</a>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+<script>
+  FN.initTheme();
+
+  let ALL_POSTS = [];
+  let activeTag = null;
+
+  function cardTemplate(post, index, total){
+    const num = String(total - index).padStart(3, '0');
+    const rt = FN.readingTime(post.content);
+    const tagsHtml = (post.tags || []).slice(0,1).map(t => `<span class="chip">${FN.escapeHtml(t)}</span>`).join('');
+    return `
+      <article class="entry">
+        <div class="stamp mono">
+          <span class="dot"></span>
+          <span class="num">No. ${num}</span>
+          ${FN.formatDate(post.date)}
+        </div>
+        <div class="entry-body">
+          <a class="card-link" href="post.html?slug=${encodeURIComponent(post.slug)}">
+            <h2>${FN.escapeHtml(post.title)}</h2>
+            <p class="dek">${FN.escapeHtml(post.dek || '')}</p>
+            <div class="meta">
+              ${tagsHtml}
+              <span>${rt} min read</span>
+            </div>
+          </a>
+        </div>
+      </article>`;
+  }
+
+  function render(){
+    const q = document.getElementById('search-input').value.trim().toLowerCase();
+    let list = ALL_POSTS.filter(p => {
+      const matchesQ = !q || (p.title + ' ' + p.dek + ' ' + p.content).toLowerCase().includes(q);
+      const matchesTag = !activeTag || (p.tags || []).includes(activeTag);
+      return matchesQ && matchesTag;
+    });
+    const container = document.getElementById('entries');
+    if(list.length === 0){
+      container.innerHTML = `<div class="empty">No entries match that search yet.</div>`;
+      return;
+    }
+    container.innerHTML = list.map((p,i) => cardTemplate(p, i, list.length)).join('');
+  }
+
+  function renderTags(){
+    const tagSet = new Set();
+    ALL_POSTS.forEach(p => (p.tags || []).forEach(t => tagSet.add(t)));
+    const el = document.getElementById('tag-filters');
+    el.innerHTML = `<button class="tag-btn ${!activeTag ? 'active':''}" data-tag="">All</button>` +
+      [...tagSet].map(t => `<button class="tag-btn ${activeTag===t?'active':''}" data-tag="${t}">${t}</button>`).join('');
+    el.querySelectorAll('.tag-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTag = btn.dataset.tag || null;
+        renderTags();
+        render();
+      });
+    });
+  }
+
+  (async function init(){
+    ALL_POSTS = await FN.loadPosts();
+    renderTags();
+    render();
+    document.getElementById('search-input').addEventListener('input', render);
+  })();
+</script>
+</body>
+</html>

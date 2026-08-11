@@ -1,0 +1,29 @@
+[
+  {
+    "slug": "welcome-to-field-notes",
+    "title": "Welcome to Field Notes",
+    "dek": "Why this blog exists, and what you can expect to find here — research write-ups, build logs, and honest notes from the lab.",
+    "date": "2026-08-11",
+    "tags": ["meta", "writing"],
+    "cover": "",
+    "content": "This is the first entry. Field Notes is where I'm going to write about the things I actually work on — machine learning research, papers I'm reading, tools I'm building, and the group I'm putting together.\n\n## Why a blog, why now\n\nMost research writing happens in two places: dense papers that take forever to parse, and scattered X threads that vanish in a day. I wanted a third place — something between the two. Long enough to actually explain reasoning, short enough that you'd read the whole thing.\n\n## What to expect\n\n- Write-ups on benchmarks, datasets, and models as we build them\n- Mechanistic interpretability notes, including the dead ends\n- Updates on fellowships, grants, and collaborations\n- Occasional build logs for the tools behind the research\n\n> The goal isn't to chase a publication count. It's to leave something the community can actually use.\n\nIf you want to follow along, the RSS-style archive on the homepage is the best place to start. More soon."
+  },
+  {
+    "slug": "reading-a-benchmark-before-you-trust-it",
+    "title": "How to Read a Benchmark Before You Trust It",
+    "dek": "A short checklist for deciding whether a leaderboard number actually means what it claims to mean.",
+    "date": "2026-08-05",
+    "tags": ["benchmarks", "research"],
+    "cover": "",
+    "content": "Every few weeks a new benchmark tops a leaderboard and half the field treats it as settled. It rarely is. Here's the checklist I run before citing a number.\n\n## 1. Who built the eval, and why\n\nBenchmarks encode incentives. A benchmark released alongside a model launch deserves more scrutiny than one released independently a year earlier.\n\n## 2. Contamination\n\nCheck whether the eval set (or anything close to it) could plausibly be in the training data. If nobody has published a contamination analysis, treat the score as an upper bound, not a fact.\n\n## 3. What failure looks like\n\nRead a handful of failure cases directly, not just the aggregate score. A benchmark that's 90% saturated can still be trivially gamed on the remaining 10%.\n\n```python\n# quick and dirty: sample 20 failures and read them by hand\nfailures = [ex for ex in results if not ex['correct']]\nfor ex in random.sample(failures, 20):\n    print(ex['prompt'], '->', ex['prediction'])\n```\n\n## 4. Does the metric match the claim\n\nAccuracy on a narrow task is not the same as the broad capability headlines imply. Match the metric to the claim before repeating it.\n\nNone of this means benchmarks are useless — it means they're a starting point for questions, not an ending point for them."
+  },
+  {
+    "slug": "notes-on-starting-a-research-group",
+    "title": "Notes on Starting a Small Research Group",
+    "dek": "Thirty people, twenty-five papers a year, and a hard rule against chart-chasing. Here's the structure so far.",
+    "date": "2026-07-22",
+    "tags": ["meta", "collabs"],
+    "cover": "",
+    "content": "We're capping the group at around thirty active people. Not because bigger is bad, but because past that point coordination overhead eats more time than it saves for a volunteer group.\n\n## The rules we're actually enforcing\n\n1. Inactive members rotate out — this keeps the group honest about who's actually contributing.\n2. Every project needs a real downstream user in mind: a benchmark someone will use, a dataset someone will train on, a finding someone will build on.\n3. Networking is a job, not a side effect. We push teammates to present, write, and talk to people outside the group on purpose.\n\n## What we're going after\n\nBenchmarks and datasets, model work, mechanistic interpretability, and the fellowships and grants that make the rest possible. More detailed write-ups on each track are coming as they mature.\n\nIf any of this sounds like your kind of work, reach out — details are on the About page."
+  }
+]

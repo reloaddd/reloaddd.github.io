@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Write — Field Notes</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark">FN</span>
+    <div>
+      <div class="name">Field Notes</div>
+      <div class="tag">a research log</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="index.html">Archive</a>
+    <a href="write.html">Write</a>
+    <a href="mailto:sonavane.arnav2@gmail.com">Contact</a>
+    <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">☾</button>
+  </nav>
+</header>
+
+<main class="editor-wrap">
+  <div class="editor-top">
+    <div>
+      <div class="eyebrow mono" style="color:var(--accent); font-size:12px; text-transform:uppercase; letter-spacing:.08em; margin-bottom:8px;">New entry</div>
+      <h1 style="font-size:28px;">Write a new post</h1>
+    </div>
+    <div class="stat-row" id="draft-status">Draft not saved yet</div>
+  </div>
+
+  <div class="field-row">
+    <div class="field" style="flex:2 1 320px;">
+      <label for="f-title">Title</label>
+      <input id="f-title" type="text" placeholder="A clear, specific title">
+    </div>
+    <div class="field">
+      <label for="f-date">Date</label>
+      <input id="f-date" type="date">
+    </div>
+  </div>
+
+  <div class="field-row">
+    <div class="field" style="flex:2 1 320px;">
+      <label for="f-dek">Dek / one-line summary</label>
+      <input id="f-dek" type="text" placeholder="One sentence on what this entry covers">
+    </div>
+    <div class="field">
+      <label for="f-tags">Tags (comma separated)</label>
+      <input id="f-tags" type="text" placeholder="benchmarks, mech-interp">
+    </div>
+  </div>
+
+  <div class="toolbar" id="toolbar" aria-label="Formatting toolbar">
+    <button type="button" data-md="bold" title="Bold"><b>B</b></button>
+    <button type="button" data-md="italic" title="Italic"><i>I</i></button>
+    <button type="button" data-md="h2" title="Heading">H2</button>
+    <button type="button" data-md="h3" title="Subheading">H3</button>
+    <button type="button" data-md="link" title="Link">🔗</button>
+    <button type="button" data-md="quote" title="Quote">"</button>
+    <button type="button" data-md="code" title="Inline code">&lt;/&gt;</button>
+    <button type="button" data-md="codeblock" title="Code block">{ }</button>
+    <button type="button" data-md="ul" title="Bulleted list">•</button>
+    <button type="button" data-md="ol" title="Numbered list">1.</button>
+    <button type="button" data-md="hr" title="Divider">—</button>
+  </div>
+
+  <div class="split">
+    <div>
+      <div class="pane-label">Markdown</div>
+      <textarea id="markdown-input" placeholder="Start writing in Markdown…&#10;&#10;## A heading&#10;&#10;Your text here. **Bold**, *italic*, `code`, and > quotes all work."></textarea>
+    </div>
+    <div>
+      <div class="pane-label">Live preview</div>
+      <div class="preview-box"><div class="post-content" id="preview"></div></div>
+    </div>
+  </div>
+
+  <div class="editor-actions">
+    <div class="stat-row">
+      <span id="word-count">0 words</span>
+      <span id="read-time">0 min read</span>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn" id="save-draft">Save draft</button>
+      <button class="btn gold" id="publish-local">Publish to this browser</button>
+      <button class="btn primary" id="export-json">Export post.json</button>
+    </div>
+  </div>
+
+  <div class="hint-box">
+    <b>How publishing actually works:</b> this is a static site, so there's no server saving your posts automatically.
+    <b>Save draft</b> keeps your work in this browser only. <b>Publish to this browser</b> makes the post show up on
+    the Archive page immediately, but only on this device. <b>Export post.json</b> downloads the entry as JSON —
+    paste that object into your real <code>posts.json</code> file and redeploy (e.g. push to GitHub Pages) to make it
+    live for everyone.
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+<script>
+  FN.initTheme();
+
+  const $ = id => document.getElementById(id);
+  const md = $('markdown-input');
+  const preview = $('preview');
+  const DRAFT_KEY = 'fn-draft';
+
+  $('f-date').valueAsDate = new Date();
+
+  function toast(msg){
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1900);
+  }
+
+  function updatePreview(){
+    preview.innerHTML = FN.renderMarkdown(md.value);
+    const words = md.value.trim().split(/\s+/).filter(Boolean).length;
+    $('word-count').textContent = `${words} word${words===1?'':'s'}`;
+    $('read-time').textContent = `${FN.readingTime(md.value)} min read`;
+  }
+  md.addEventListener('input', updatePreview);
+
+  // --- toolbar formatting ---
+  function wrapSelection(before, after = before){
+    const start = md.selectionStart, end = md.selectionEnd;
+    const selected = md.value.slice(start, end) || 'text';
+    md.value = md.value.slice(0, start) + before + selected + after + md.value.slice(end);
+    md.focus();
+    md.selectionStart = start + before.length;
+    md.selectionEnd = start + before.length + selected.length;
+    updatePreview();
+  }
+  function linePrefix(prefix){
+    const start = md.selectionStart;
+    const lineStart = md.value.lastIndexOf('\n', start - 1) + 1;
+    md.value = md.value.slice(0, lineStart) + prefix + md.value.slice(lineStart);
+    md.focus();
+    updatePreview();
+  }
+  document.getElementById('toolbar').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-md]');
+    if(!btn) return;
+    const action = btn.dataset.md;
+    switch(action){
+      case 'bold': wrapSelection('**'); break;
+      case 'italic': wrapSelection('*'); break;
+      case 'h2': linePrefix('## '); break;
+      case 'h3': linePrefix('### '); break;
+      case 'link': wrapSelection('[', '](https://)'); break;
+      case 'quote': linePrefix('> '); break;
+      case 'code': wrapSelection('`'); break;
+      case 'codeblock': wrapSelection('\n```\n', '\n```\n'); break;
+      case 'ul': linePrefix('- '); break;
+      case 'ol': linePrefix('1. '); break;
+      case 'hr': md.value += '\n\n---\n\n'; updatePreview(); break;
+    }
+  });
+
+  function slugify(str){
+    return (str || 'untitled').toLowerCase().trim()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .slice(0, 60);
+  }
+
+  function buildPost(){
+    return {
+      slug: slugify($('f-title').value) + '-' + Date.now().toString(36).slice(-4),
+      title: $('f-title').value || 'Untitled entry',
+      dek: $('f-dek').value || '',
+      date: $('f-date').value || new Date().toISOString().slice(0,10),
+      tags: $('f-tags').value.split(',').map(t => t.trim()).filter(Boolean),
+      cover: '',
+      content: md.value
+    };
+  }
+
+  function saveDraftToStorage(){
+    const draft = {
+      title: $('f-title').value, dek: $('f-dek').value,
+      date: $('f-date').value, tags: $('f-tags').value, content: md.value
+    };
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    $('draft-status').textContent = 'Draft saved ' + new Date().toLocaleTimeString();
+  }
+
+  function loadDraft(){
+    try{
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+      if(!d) return;
+      $('f-title').value = d.title || '';
+      $('f-dek').value = d.dek || '';
+      if(d.date) $('f-date').value = d.date;
+      $('f-tags').value = d.tags || '';
+      md.value = d.content || '';
+      updatePreview();
+    }catch(e){}
+  }
+
+  $('save-draft').addEventListener('click', () => { saveDraftToStorage(); toast('Draft saved to this browser'); });
+
+  // autosave every 20s if there's content
+  setInterval(() => { if(md.value.trim()) saveDraftToStorage(); }, 20000);
+
+  $('publish-local').addEventListener('click', () => {
+    if(!$('f-title').value.trim() || !md.value.trim()){
+      toast('Add a title and some content first'); return;
+    }
+    const post = buildPost();
+    let local = [];
+    try{ local = JSON.parse(localStorage.getItem('fn-local-posts') || '[]'); }catch(e){ local = []; }
+    local.unshift(post);
+    localStorage.setItem('fn-local-posts', JSON.stringify(local));
+    toast('Published — visible on the Archive page on this browser');
+  });
+
+  $('export-json').addEventListener('click', () => {
+    if(!$('f-title').value.trim() || !md.value.trim()){
+      toast('Add a title and some content first'); return;
+    }
+    const post = buildPost();
+    const blob = new Blob([JSON.stringify(post, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = post.slug + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('Downloaded — paste into posts.json to publish site-wide');
+  });
+
+  loadDraft();
+  updatePreview();
+</script>
+</body>
+</html>
